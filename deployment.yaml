@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sre-java-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sre-java
+  template:
+    metadata:
+      labels:
+        app: sre-java
+    spec:
+      containers:
+      - name: sre-java        
+        image: sre-java-service:v1
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8080
+
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "256m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 10
+          periodSeconds: 5
+
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+
+
