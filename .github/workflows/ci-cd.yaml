@@ -1,0 +1,43 @@
+name: SRE CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: '17'
+
+    - name: Build Java app
+      run: mvn clean package -DskipTests
+
+    - name: Build Docker image
+      run: docker build -t sre-java-service:latest .
+
+    - name: Scan Docker image for CVEs
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: sre-java-service:latest
+        severity: CRITICAL,HIGH
+        exit-code: 1
+
+    - name: Load image into Minikube
+      run: |
+        minikube start
+        minikube image load sre-java-service:latest
+
+    - name: Deploy to Kubernetes
+      run: |
+        kubectl apply -f deployment.yaml
+        kubectl apply -f service.yaml
+
